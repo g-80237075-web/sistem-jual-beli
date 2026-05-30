@@ -1,0 +1,1656 @@
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistem e-JualBeli Guru Ganti - SM St. Francis Xavier</title>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght=400;500;600;700&family=JetBrains+Mono:wght=400;500;600&display=swap" rel="stylesheet" />
+    
+    <!-- React & ReactDOM CDN (v18 - Stabil untuk Apps Script & standalone) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel Compiler (Untuk render JSX terus pada browser) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.12/babel.min.js"></script>
+    
+    <!-- Tailwind CSS v3 via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons Web Script -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- jsPDF & AutoTable untuk cetakan fail PDF & Sandaran ke Google Drive -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+      }
+      .font-mono {
+        font-family: 'JetBrains Mono', monospace;
+      }
+    </style>
+
+    <script>
+      // Konfigurasi Tema Korporat SFX (Maroon SM St. Francis Xavier)
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              maroon: {
+                50: '#fdf2f2',
+                100: '#fde8e8',
+                200: '#fbd5d5',
+                300: '#f8b4b4',
+                500: '#e02424',
+                600: '#c81e1e',
+                700: '#9b1c1c',
+                850: '#800000', // Royal SFX Maroon Primary
+                900: '#611a1a',
+                950: '#400000',
+              },
+              gray: {
+                650: '#4b5563',
+                850: '#1e293b',
+              }
+            }
+          }
+        }
+      }
+    </script>
+  </head>
+  <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Container Utama React -->
+    <div id="root" class="flex-grow flex flex-col justify-between"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useMemo } = React;
+
+      // =========================================================
+      // SENARAI GURU, SUBJEK, KELAS & SEBAB (PRODUKSI)
+      // =========================================================
+      const LIST_TEACHERS = [
+        "AHMAD AMIN BIN ROMLI",
+        "ALEXANDRIA DONY",
+        "ANDREY ASANG",
+        "ANGELA ANN DAVID",
+        "ARINA BINTI SAINAL",
+        "BEATRICE ABLE PADTONG",
+        "BETTY LEONG",
+        "CAROL LENNY DONGGULU",
+        "CORNELIA  BINTI YURIMOS",
+        "DAHLIYA BINTI MURI",
+        "DAPHNIE EFFY FLORENTIUS",
+        "DIONYSIA BINTI RUSANI",
+        "HANAFI BIN MD ADNAN",
+        "HANISAH BINTI HASSAN",
+        "HANRRY BIN JOSEPH",
+        "JAMIL BIN ANGKAUS",
+        "JANETLEONG @ JANET LEONG",
+        "JEE ROSLAILY D AWANG",
+        "JOVINIA MODILIH",
+        "KAREN DOROTHY HO",
+        "LAURASIA JOSEPH",
+        "LETTY TEO",
+        "LILLY JOSEPH",
+        "LYDIA TUMIN",
+        "MILVIN LEONG",
+        "MOHD ARIFF BIN MOHD MUSTAZA",
+        "MOHD ZAKRI BIN MOKHTAR",
+        "MOHD. HARBUDI BIN SAHARIN",
+        "MUTAHAR LEHANDO",
+        "NABILAH BINTI DARUS",
+        "NOOR AZIZAH BINTI MOHD NOH",
+        "NUH BIN ABDUL KADIR",
+        "NURHIDAYA BINTI GANI",
+        "NURJILAH BINTI TIALUS",
+        "NURUL FATIHA ROMALI",
+        "RAMLAH MOHD ADNAN",
+        "RICKY FRANCIS",
+        "RITA GARA",
+        "ROSMINAH BINTI RANTIAN",
+        "ROY NORMAN NIIP",
+        "SALIZAH BINTI LUSLY",
+        "SARNI LAEMBA",
+        "SITI HALIMAH BINTI BASRI",
+        "SITI HUSNIYAH BINTI SAJIMIN",
+        "SITI RASMAH BINTI ABD LATIP",
+        "STELLA NILUS",
+        "TEY SIEW TEE",
+        "TIMOTHY RICHARD G",
+        "VARENECA BINTI SUTIAN",
+        "MUHAMMAD SOFWAN BIN SULAIMAN",
+        "NUR NADIRA ATIQAH BINTI MOHD.SAFRI",
+        "NELCILLA NELZAH NUKILI",
+        "SYAZWANI ADNAN"
+      ];
+
+      const LIST_SUBJECTS = [
+        "Bahasa Melayu",
+        "Bahasa Inggeris",
+        "Matematik",
+        "Sejarah",
+        "Sains",
+        "Geografi",
+        "Pendidikan Moral",
+        "Pendidikan Agama Islam",
+        "Matematik Tambahan",
+        "Biologi",
+        "Fizik",
+        "Kimia",
+        "Perniagaan",
+        "Ekonomi",
+        "Prinsip Akaun",
+        "Sains Komputer",
+        "Sains Sukan",
+        "Bahasa Kadazan Dusun",
+        "Pendidikan Seni Visual (PSV)",
+        "Rekabentuk Teknologi (RBT)",
+        "Asas Sains Komputer",
+        "Pendidikan Muzik",
+        "Pendidikan Jasmani",
+        "Pendidikan Kesihatan"
+      ];
+
+      const LIST_CLASSES = [
+        "1 FB", "1 BR", "1 KSL", "1 GP", "1 KTS",
+        "2 FB", "2 BR", "2 KSL", "2 GP", "2 KTS",
+        "3 FB", "3 BR", "3 KSL", "3 GP", "3 KTS",
+        "4 FB", "4 BR", "4 KSL", "4 GP", "4 KTS",
+        "5 FB", "5 BR", "5 KSL", "5 GP", "5 KTS"
+      ];
+
+      const LIST_SEBABS = [
+        "Cuti Rehat",
+        "Cuti Rehat Khas",
+        "Cuti Sakit",
+        "Cuti Umrah",
+        "Cuti Haji",
+        "Cuti Tanpa Rekod",
+        "Mesyuarat",
+        "Taklimat",
+        "Kursus",
+        "Seminar",
+        "Bengkel",
+        "Guru Pengiring Pertandingan",
+        "Pegawai Sukan",
+        "Petugas Rasmi",
+        "Penceramah",
+        "Jual-Beli"
+      ];
+
+      const LIST_TEMPOH = [
+        "30 minit", "35 minit", "40 minit", "45 minit", "50 minit", 
+        "55 minit", "60 minit", "65 minit", "70 minit", "75 minit", 
+        "80 minit", "85 minit", "90 minit", "120 minit"
+      ];
+
+      // DATA PERMULAAN SISTEM (SANDARAN TEMPATAN)
+      const DEFAULT_REKOD_JUAL = [
+        {
+          id: "jual-101",
+          minggu: 18,
+          namaGuruJual: "AHMAD AMIN BIN ROMLI",
+          namaGuruBeli: "ALEXANDRIA DONY",
+          tarikhJual: "2026-05-18",
+          hariJual: "Isnin",
+          masaJual: "Masa 3 & 4",
+          tempohMasa: "80 minit",
+          subjekJual: "Matematik",
+          kelasJual: "3 FB",
+          sebabJual: "Mesyuarat",
+          sudahBeliSemula: false,
+          tarikhRekod: "2026-05-18T07:30:00Z"
+        },
+        {
+          id: "jual-102",
+          minggu: 18,
+          namaGuruJual: "ALEXANDRIA DONY",
+          namaGuruBeli: "ANDREY ASANG",
+          tarikhJual: "2026-05-19",
+          hariJual: "Selasa",
+          masaJual: "Masa 1",
+          tempohMasa: "40 minit",
+          subjekJual: "Bahasa Inggeris",
+          kelasJual: "4 BR",
+          sebabJual: "Taklimat",
+          sudahBeliSemula: true,
+          tarikhRekod: "2026-05-19T08:15:00Z"
+        }
+      ];
+
+      const DEFAULT_REKOD_BELI = [
+        {
+          id: "beli-201",
+          namaGuruBeli: "ALEXANDRIA DONY",
+          namaGuruJual: "AHMAD AMIN BIN ROMLI",
+          tarikhBeli: "2026-05-18",
+          hariBeli: "Isnin",
+          masaBeli: "Masa 3 & 4",
+          tempohMasa: "80 minit",
+          subjekBeli: "Matematik",
+          kelasBeli: "3 FB",
+          sebabJual: "Mesyuarat",
+          idJualAsal: "jual-101",
+          tarikhRekod: "2026-05-18T07:45:00Z"
+        }
+      ];
+
+      // =========================================================
+      // FORMAT UTAMA COMPONENT REACT
+      // =========================================================
+      function App() {
+        const [activeTab, setActiveTab] = useState("jual");
+        const [recordsJual, setRecordsJual] = useState([]);
+        const [recordsBeli, setRecordsBeli] = useState([]);
+        const [syncConfig, setSyncConfig] = useState({
+          scriptUrl: "https://script.google.com/macros/s/AKfycbza9AAOnnATJQOkhywyz9mh9_tTnlQCYNFP2cqBQIZCn-7t1kBGv124P_ruSksZVJzQYg/exec",
+          sheetId: "1QJk8h2dJ8eirpWkaAWT7IXg88C6xUoEDER_vf08Fn3o",
+          driveFolderId: "1w17C6WQeSKVVZHVbeBz-IR8Mr8qt0an4"
+        });
+
+        const [syncStatus, setSyncStatus] = useState("idle");
+        const [syncMessage, setSyncMessage] = useState("");
+        const [copiedScript, setCopiedScript] = useState(false);
+
+        // Pencarian dan Penapisan (Search & Filter)
+        const [searchGuruJual, setSearchGuruJual] = useState("");
+        const [searchGuruBeli, setSearchGuruBeli] = useState("");
+        const [filterMingguJual, setFilterMingguJual] = useState("");
+        const [filterMingguBeli, setFilterMingguBeli] = useState("");
+        const [analisisFilterNama, setAnalisisFilterNama] = useState("");
+
+        // Forms States
+        const [formJual, setFormJual] = useState({
+          minggu: "19",
+          namaGuruJual: "",
+          namaGuruBeli: "",
+          tarikhJual: new Date().toISOString().substring(0, 10),
+          hariJual: "Isnin",
+          masaJual: "Masa 1",
+          tempohMasa: "40 minit",
+          subjekJual: "",
+          kelasJual: "",
+          sebabJual: "",
+          sudahBeliSemula: false
+        });
+
+        const [formBeli, setFormBeli] = useState({
+          namaGuruBeli: "",
+          idJualAsal: "",
+          namaGuruJual: "",
+          tarikhBeli: new Date().toISOString().substring(0, 10),
+          hariBeli: "Isnin",
+          masaBeli: "Masa 1",
+          tempohMasa: "40 minit",
+          subjekBeli: "",
+          kelasBeli: "",
+          sebabJual: ""
+        });
+
+        // Pengiraan Name Hari Automatik berdasarkan Tarikh
+        const getDayNameFromDate = (dateString) => {
+          if (!dateString) return "Isnin";
+          const days = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
+          const date = new Date(dateString);
+          return days[date.getDay()] || "Isnin";
+        };
+
+        // Muat turun data daripada LocalStorage / Sandaran pada Startup
+        useEffect(() => {
+          if (window.lucide) {
+            window.lucide.createIcons();
+          }
+
+          const savedConfig = localStorage.getItem("sfx_sync_config");
+          if (savedConfig) {
+            const parsed = JSON.parse(savedConfig);
+            // Automatik semak jika tiada URL atau masih URL lama, setkan URL baharu
+            const isNeedUpdate = !parsed.scriptUrl || parsed.scriptUrl.indexOf("AKfycby6") > -1 || parsed.scriptUrl.indexOf("AKfycbw4") > -1;
+            setSyncConfig({
+              scriptUrl: isNeedUpdate ? "https://script.google.com/macros/s/AKfycbza9AAOnnATJQOkhywyz9mh9_tTnlQCYNFP2cqBQIZCn-7t1kBGv124P_ruSksZVJzQYg/exec" : parsed.scriptUrl,
+              sheetId: parsed.sheetId || "1QJk8h2dJ8eirpWkaAWT7IXg88C6xUoEDER_vf08Fn3o",
+              driveFolderId: parsed.driveFolderId || "1w17C6WQeSKVVZHVbeBz-IR8Mr8qt0an4"
+            });
+          }
+
+          const localJual = localStorage.getItem("sfx_jual_records");
+          const localBeli = localStorage.getItem("sfx_beli_records");
+
+          if (localJual) {
+            setRecordsJual(JSON.parse(localJual));
+          } else {
+            setRecordsJual(DEFAULT_REKOD_JUAL);
+            localStorage.setItem("sfx_jual_records", JSON.stringify(DEFAULT_REKOD_JUAL));
+          }
+
+          if (localBeli) {
+            setRecordsBeli(JSON.parse(localBeli));
+          } else {
+            setRecordsBeli(DEFAULT_REKOD_BELI);
+            localStorage.setItem("sfx_beli_records", JSON.stringify(DEFAULT_REKOD_BELI));
+          }
+        }, []);
+
+        // Penyelarasan Automatik di Awan semasa dimulakan
+        useEffect(() => {
+          if (syncConfig.scriptUrl) {
+            const autoPull = async () => {
+              try {
+                setSyncStatus("loading");
+                setSyncMessage("Menyelaraskan data terkini secara auto dari awan...");
+                const response = await fetch(syncConfig.scriptUrl);
+                const resData = await response.json();
+                if (resData.status === "success") {
+                  if (resData.jual && Array.isArray(resData.jual)) {
+                    setRecordsJual(resData.jual);
+                    localStorage.setItem("sfx_jual_records", JSON.stringify(resData.jual));
+                  }
+                  if (resData.beli && Array.isArray(resData.beli)) {
+                    setRecordsBeli(resData.beli);
+                    localStorage.setItem("sfx_beli_records", JSON.stringify(resData.beli));
+                  }
+                  setSyncStatus("success");
+                  setSyncMessage("Data di awan berjaya dimuat turun!");
+                }
+              } catch (e) {
+                console.warn("Auto sync failed:", e);
+                setSyncStatus("idle");
+              } finally {
+                setTimeout(() => setSyncStatus("idle"), 2000);
+              }
+            };
+            autoPull();
+          }
+        }, [syncConfig.scriptUrl]);
+
+        // Trigger Lucide ikon untuk berubah tab
+        useEffect(() => {
+          if (window.lucide) {
+            window.lucide.createIcons();
+          }
+        }, [activeTab, recordsJual, recordsBeli, syncStatus]);
+
+        // Urusan Penghantaran Data ke Google Sheets API (POST)
+        const postToSheet = async (action, dataPayload) => {
+          if (!syncConfig.scriptUrl) return;
+          try {
+            setSyncStatus("loading");
+            setSyncMessage("Menghantar data ke Google Sheet...");
+
+            await fetch(syncConfig.scriptUrl, {
+              method: "POST",
+              mode: "no-cors",
+              headers: {
+                "Content-Type": "text/plain"
+              },
+              body: JSON.stringify({
+                action,
+                data: dataPayload,
+                jual: recordsJual,
+                beli: recordsBeli,
+                folderId: syncConfig.driveFolderId
+              })
+            });
+
+            setSyncStatus("success");
+            setSyncMessage("Pembaharuan berjaya dihantar!");
+            setTimeout(() => setSyncStatus("idle"), 2000);
+          } catch (err) {
+            setSyncStatus("error");
+            setSyncMessage("Ralat penghantaran: " + err.message);
+          }
+        };
+
+        const syncAllWithGoogleSheet = async () => {
+          if (!syncConfig.scriptUrl) {
+            alert("Harap masukkan URL Google Apps Script yang sah di halaman Tetapan.");
+            return;
+          }
+          try {
+            setSyncStatus("loading");
+            setSyncMessage("Memulakan penyelarasan penuh...");
+            const getResponse = await fetch(syncConfig.scriptUrl);
+            const resData = await getResponse.json();
+
+            if (resData.status === "success") {
+              if (resData.jual && Array.isArray(resData.jual)) {
+                setRecordsJual(resData.jual);
+                localStorage.setItem("sfx_jual_records", JSON.stringify(resData.jual));
+              }
+              if (resData.beli && Array.isArray(resData.beli)) {
+                setRecordsBeli(resData.beli);
+                localStorage.setItem("sfx_beli_records", JSON.stringify(resData.beli));
+              }
+              setSyncStatus("success");
+              setSyncMessage("Penyelarasan berjaya dimuat turun!");
+              alert("✓ Segerak Berjaya! Data terkini dari Google Sheet berjaya ditarik.");
+            } else {
+              throw new Error(resData.message);
+            }
+          } catch (err) {
+            // Jika ralat tarik data, tolak data tempatan (local storage) ke Sheet
+            try {
+              setSyncMessage("Memuat turun gagal. Menolak data tempatan ke sheet...");
+              await fetch(syncConfig.scriptUrl, {
+                method: "POST",
+                mode: "no-cors",
+                headers: {
+                  "Content-Type": "text/plain"
+                },
+                body: JSON.stringify({
+                  action: "sync_all",
+                  jual: recordsJual,
+                  beli: recordsBeli
+                })
+              });
+              setSyncStatus("success");
+              setSyncMessage("Data tempatan ditolak berjaya!");
+              alert("✓ Sandaran Berjaya! Data tempatan telah diletakkan terus ke Google Sheet.");
+            } catch (e2) {
+              setSyncStatus("error");
+              setSyncMessage("Fail penyelarasan: " + e2.message);
+              alert("✗ Gagal menyambung! Periksa semula jika Apps Script anda dikonfigurasikan kepada 'Anyone'.");
+            }
+          } finally {
+            setTimeout(() => setSyncStatus("idle"), 3000);
+          }
+        };
+
+        const handleSaveConfig = (newConf) => {
+          setSyncConfig(newConf);
+          localStorage.setItem("sfx_sync_config", JSON.stringify(newConf));
+          alert("✓ Konfigurasi berjaya disimpan!");
+        };
+
+        // Rekod Baru JUAL
+        const handleAddJual = (e) => {
+          e.preventDefault();
+          if (!formJual.namaGuruJual) {
+            alert("Harap pilih nama Guru Jual Terlebih Dahulu!");
+            return;
+          }
+
+          const fresh = {
+            id: "jual_" + Date.now(),
+            minggu: parseInt(formJual.minggu) || 19,
+            namaGuruJual: formJual.namaGuruJual,
+            namaGuruBeli: formJual.namaGuruBeli || "Belum Ada",
+            tarikhJual: formJual.tarikhJual,
+            hariJual: getDayNameFromDate(formJual.tarikhJual),
+            masaJual: formJual.masaJual,
+            tempohMasa: formJual.tempohMasa,
+            subjekJual: formJual.subjekJual || "Tiada",
+            kelasJual: formJual.kelasJual || "Tiada",
+            sebabJual: formJual.sebabJual || "Cuti",
+            sudahBeliSemula: formJual.sudahBeliSemula,
+            tarikhRekod: new Date().toISOString()
+          };
+
+          const updated = [fresh, ...recordsJual];
+          setRecordsJual(updated);
+          localStorage.setItem("sfx_jual_records", JSON.stringify(updated));
+
+          postToSheet("save_jual", fresh);
+
+          setFormJual({
+            ...formJual,
+            namaGuruJual: "",
+            namaGuruBeli: "",
+            subjekJual: "",
+            kelasJual: "",
+            sebabJual: "",
+            sudahBeliSemula: false
+          });
+        };
+
+        const toggleJualStatus = (id, cur) => {
+          const updated = recordsJual.map(r => r.id === id ? { ...r, sudahBeliSemula: !cur } : r);
+          setRecordsJual(updated);
+          localStorage.setItem("sfx_jual_records", JSON.stringify(updated));
+
+          postToSheet("update_jual_status", { id, sudahBeliSemula: !cur });
+        };
+
+        const deleteJual = (id) => {
+          if (!confirm("Padam rekod Jual ini?")) return;
+          const updated = recordsJual.filter(r => r.id !== id);
+          setRecordsJual(updated);
+          localStorage.setItem("sfx_jual_records", JSON.stringify(updated));
+
+          postToSheet("delete_jual", { id });
+        };
+
+        // Rekod Baru BELI
+        const handleAddBeli = (e) => {
+          e.preventDefault();
+          if (!formBeli.namaGuruBeli) {
+            alert("Sila pilih nama Guru Pengganti / Pembeli!");
+            return;
+          }
+
+          let linkId = formBeli.idJualAsal || "";
+          let fGuruJual = formBeli.namaGuruJual;
+          let fSubjek = formBeli.subjekBeli;
+          let fKelas = formBeli.kelasBeli;
+          let fTempoh = formBeli.tempohMasa;
+          let fSebab = formBeli.sebabJual;
+
+          if (linkId && linkId !== "manual") {
+            const match = recordsJual.find(j => j.id === linkId);
+            if (match) {
+              fGuruJual = match.namaGuruJual;
+              fSubjek = match.subjekJual;
+              fKelas = match.kelasJual;
+              fTempoh = match.tempohMasa;
+              fSebab = match.sebabJual;
+            }
+          }
+
+          const fresh = {
+            id: "beli_" + Date.now(),
+            namaGuruBeli: formBeli.namaGuruBeli,
+            namaGuruJual: fGuruJual || "Manual Input",
+            tarikhBeli: formBeli.tarikhBeli,
+            hariBeli: getDayNameFromDate(formBeli.tarikhBeli),
+            masaBeli: formBeli.masaBeli,
+            tempohMasa: fTempoh,
+            subjekBeli: fSubjek || "Manual Subjek",
+            kelasBeli: fKelas || "Manual Kelas",
+            sebabJual: fSebab || "Sebab Jual",
+            idJualAsal: linkId !== "manual" ? linkId : "",
+            tarikhRekod: new Date().toISOString()
+          };
+
+          const updated = [fresh, ...recordsBeli];
+          setRecordsBeli(updated);
+          localStorage.setItem("sfx_beli_records", JSON.stringify(updated));
+
+          postToSheet("save_beli", fresh);
+
+          if (linkId && linkId !== "manual") {
+            const updJual = recordsJual.map(j => j.id === linkId ? { ...j, sudahBeliSemula: true, namaGuruBeli: formBeli.namaGuruBeli } : j);
+            setRecordsJual(updJual);
+            localStorage.setItem("sfx_jual_records", JSON.stringify(updJual));
+          }
+
+          setFormBeli({
+            ...formBeli,
+            namaGuruBeli: "",
+            idJualAsal: "",
+            namaGuruJual: "",
+            subjekBeli: "",
+            kelasBeli: "",
+            sebabJual: ""
+          });
+        };
+
+        const deleteBeli = (id, linkId) => {
+          if (!confirm("Padam rekod Beli/Ganti ini?")) return;
+          const updated = recordsBeli.filter(r => r.id !== id);
+          setRecordsBeli(updated);
+          localStorage.setItem("sfx_beli_records", JSON.stringify(updated));
+
+          postToSheet("delete_beli", { id });
+
+          if (linkId) {
+            const MatchJual = recordsJual.map(j => j.id === linkId ? { ...j, sudahBeliSemula: false } : j);
+            setRecordsJual(MatchJual);
+            localStorage.setItem("sfx_jual_records", JSON.stringify(MatchJual));
+            postToSheet("update_jual_status", { id: linkId, sudahBeliSemula: false });
+          }
+        };
+
+        // Link auto prefill
+        useEffect(() => {
+          if (formBeli.idJualAsal && formBeli.idJualAsal !== "manual") {
+            const match = recordsJual.find(j => j.id === formBeli.idJualAsal);
+            if (match) {
+              setFormBeli(prev => ({
+                ...prev,
+                namaGuruJual: match.namaGuruJual,
+                subjekBeli: match.subjekJual,
+                kelasBeli: match.kelasJual,
+                tempohMasa: match.tempohMasa,
+                sebabJual: match.sebabJual
+              }));
+            }
+          }
+        }, [formBeli.idJualAsal, recordsJual]);
+
+        const openJualRecords = useMemo(() => {
+          return recordsJual.filter(j => !j.sudahBeliSemula);
+        }, [recordsJual]);
+
+        // Filters Logics
+        const filteredJual = useMemo(() => {
+          return recordsJual.filter(r => {
+            const mName = !searchGuruJual || r.namaGuruJual.toLowerCase().includes(searchGuruJual.toLowerCase()) || r.namaGuruBeli.toLowerCase().includes(searchGuruJual.toLowerCase());
+            const mWeek = !filterMingguJual || r.minggu.toString() === filterMingguJual;
+            return mName && mWeek;
+          });
+        }, [recordsJual, searchGuruJual, filterMingguJual]);
+
+        const filteredBeli = useMemo(() => {
+          return recordsBeli.filter(r => {
+            const mName = !searchGuruBeli || r.namaGuruBeli.toLowerCase().includes(searchGuruBeli.toLowerCase()) || r.namaGuruJual.toLowerCase().includes(searchGuruBeli.toLowerCase());
+            const mWeek = !filterMingguBeli || (r.minggu && r.minggu.toString() === filterMingguBeli);
+            return mName && mWeek;
+          });
+        }, [recordsBeli, searchGuruBeli, filterMingguBeli]);
+
+        // =========================================================
+        // PENGIRAAN STATISTIK GURU INDIVIDUAL (JAM CETAKAN)
+        // =========================================================
+        const teachersStats = useMemo(() => {
+          const stats = {};
+          LIST_TEACHERS.forEach(t => {
+            stats[t] = { sellsCount: 0, sellsMinutes: 0, buysCount: 0, buysMinutes: 0 };
+          });
+
+          const parseMin = (str) => {
+            if (!str) return 40;
+            const mat = str.match(/\d+/);
+            return mat ? parseInt(mat[0]) : 40;
+          };
+
+          recordsJual.forEach(rj => {
+            const n = rj.namaGuruJual;
+            const min = parseMin(rj.tempohMasa);
+            if (!stats[n]) stats[n] = { sellsCount: 0, sellsMinutes: 0, buysCount: 0, buysMinutes: 0 };
+            stats[n].sellsCount += 1;
+            stats[n].sellsMinutes += min;
+          });
+
+          recordsBeli.forEach(rb => {
+            const n = rb.namaGuruBeli;
+            const min = parseMin(rb.tempohMasa);
+            if (!stats[n]) stats[n] = { sellsCount: 0, sellsMinutes: 0, buysCount: 0, buysMinutes: 0 };
+            stats[n].buysCount += 1;
+            stats[n].buysMinutes += min;
+          });
+
+          return Object.entries(stats).map(([name, d]) => {
+            const net = d.sellsMinutes - d.buysMinutes;
+            return {
+              name,
+              sellsCount: d.sellsCount,
+              buysCount: d.buysCount,
+              sellsHours: parseFloat((d.sellsMinutes / 60).toFixed(1)),
+              buysHours: parseFloat((d.buysMinutes / 60).toFixed(1)),
+              netHours: parseFloat((net / 60).toFixed(1))
+            };
+          });
+        }, [recordsJual, recordsBeli]);
+
+        const filteredStats = useMemo(() => {
+          return teachersStats.filter(s => !analisisFilterNama || s.name.toLowerCase().includes(analisisFilterNama.toLowerCase()));
+        }, [teachersStats, analisisFilterNama]);
+
+        const totalSellsSummary = useMemo(() => {
+          return recordsJual.reduce((acc, r) => acc + (parseInt(r.tempohMasa) || 40), 0);
+        }, [recordsJual]);
+
+        const totalBuysSummary = useMemo(() => {
+          return recordsBeli.reduce((acc, r) => acc + (parseInt(r.tempohMasa) || 40), 0);
+        }, [recordsBeli]);
+
+        const openRecordsCount = useMemo(() => {
+          return recordsJual.filter(j => !j.sudahBeliSemula).length;
+        }, [recordsJual]);
+
+        // =========================================================
+        // JANAAN PDF SECARA TERUS BESERTA BACKUP GOOGLE DRIVE
+        // =========================================================
+        const convertAndBackupPdfToServer = async (pdfObj, label) => {
+          if (!syncConfig.scriptUrl) return;
+          try {
+            setSyncStatus("loading");
+            setSyncMessage("Menghantar sandaran laporan PDF ke Google Drive...");
+            const b64 = pdfObj.output("datauristring").split(",")[1];
+            const name = `${label.replace(/\s+/g,"_")}_Backup_${Date.now()}.pdf`;
+
+            await fetch(syncConfig.scriptUrl, {
+              method: "POST",
+              mode: "no-cors",
+              headers: { "Content-Type": "text/plain" },
+              body: JSON.stringify({
+                action: "upload_pdf",
+                fileName: name,
+                pdfBase64: b64,
+                folderId: syncConfig.driveFolderId
+              })
+            });
+
+            setSyncStatus("success");
+            setSyncMessage("Laporan PDF selamat disandarkan ke Drive!");
+            alert("✓ Berjaya! Laporan PDF dimuat turun dan salinan sandaran dihantar terus ke Google Drive!");
+          } catch (e) {
+            setSyncStatus("error");
+            setSyncMessage("Sandaran PDF Drive tidak berjaya.");
+            alert("Laporan PDF dijana secara lokal, namun gagal sandaran ke Google Drive. Sila semak Folder ID.");
+          } finally {
+            setTimeout(() => setSyncStatus("idle"), 2500);
+          }
+        };
+
+        const executePdfReporting = async (rawRecs, title) => {
+          try {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF("p", "mm", "a4");
+
+            // Header Border Sekolah
+            doc.setLineWidth(0.4);
+            doc.setDrawColor(128, 0, 0);
+            doc.rect(14, 10, 182, 35);
+
+            doc.setFont("Helvetica", "bold");
+            doc.setFontSize(13);
+            doc.setTextColor(128, 0, 0);
+            doc.text("SM ST. FRANCIS XAVIER KENINGAU", 40, 20);
+
+            doc.setFont("Helvetica", "normal");
+            doc.setFontSize(8.5);
+            doc.setTextColor(80, 80, 80);
+            doc.text("Peti Surat 341, 89008 Keningau, Sabah.", 40, 26);
+            doc.text("Email: xfe1044@moe.edu.my | Kod Sekolah: XFE1044", 40, 31);
+
+            doc.setFont("Helvetica", "italic");
+            doc.setFontSize(9.5);
+            doc.setTextColor(100, 100, 100);
+            doc.text("Slogan: “Readiness is What We Are”", 40, 38);
+
+            doc.setFont("Helvetica", "bold");
+            doc.setFontSize(11);
+            doc.setTextColor(0, 0, 0);
+            doc.text(title, 14, 55);
+
+            doc.setFont("Helvetica", "normal");
+            doc.setFontSize(8);
+            doc.setTextColor(120, 120, 120);
+            doc.text(`Dicetak pada: ${new Date().toLocaleDateString("ms-MY")} | Sistem e-JualBeli SFX`, 14, 60);
+
+            const cols = ["Bil", "Minggu", "Guru Penjual / Pemohon", "Guru Pengganti", "Tarikh / Hari", "Masa / Tempoh", "Subjek & Kelas", "Sebab"];
+            const rows = rawRecs.map((rec, i) => [
+              i + 1,
+              `M${rec.minggu || "N/A"}`,
+              rec.namaGuruJual || "MANUAL",
+              rec.namaGuruBeli || "Belum Ada",
+              `${rec.tarikhJual || rec.tarikhBeli}\n(${rec.hariJual || rec.hariBeli})`,
+              `${rec.masaJual || rec.masaBeli}\n[${rec.tempohMasa}]`,
+              `${rec.subjekJual || rec.subjekBeli}\n(${rec.kelasJual || rec.kelasBeli})`,
+              rec.sebabJual || "Rutin Kelas"
+            ]);
+
+            doc.autoTable({
+              startY: 65,
+              head: [cols],
+              body: rows,
+              theme: "grid",
+              headStyles: { fillColor: [128, 0,0], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8.5 },
+              styles: { fontSize: 8, cellPadding: 2, valing: "middle" },
+              columnStyles: {
+                0: { cellWidth: 8 },
+                1: { cellWidth: 15 },
+                2: { cellWidth: 35 },
+                3: { cellWidth: 35 },
+              }
+            });
+
+            doc.save(`${title.replace(/\s+/g,"_")}.pdf`);
+            await convertAndBackupPdfToServer(doc, title);
+          } catch (e) {
+            alert("Ralat cetak PDF: " + e.message);
+          }
+        };
+
+        const printKekerapanDoc = async () => {
+          try {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF("p", "mm", "a4");
+
+            doc.setLineWidth(0.4);
+            doc.setDrawColor(128, 0, 0);
+            doc.rect(14, 10, 182, 35);
+
+            doc.setFont("Helvetica", "bold");
+            doc.setFontSize(13);
+            doc.setTextColor(128, 0, 0);
+            doc.text("SM ST. FRANCIS XAVIER KENINGAU", 40, 20);
+
+            doc.setFont("Helvetica", "normal");
+            doc.setFontSize(8.5);
+            doc.setTextColor(80, 80, 80);
+            doc.text("Peti Surat 341, 89008 Keningau, Sabah.", 40, 26);
+            doc.text("Email: xfe1044@moe.edu.my | Kod Sekolah: XFE1044", 40, 31);
+
+            doc.setFont("Helvetica", "italic");
+            doc.setFontSize(9.5);
+            doc.setTextColor(100, 100, 100);
+            doc.text("Slogan: “Readiness is What We Are”", 40, 38);
+
+            doc.setFont("Helvetica", "bold");
+            doc.setFontSize(11);
+            doc.setTextColor(0, 0, 0);
+            doc.text("LAPORAN ANALISIS KEKERAPAN JUAL-BELI GURU", 14, 55);
+
+            doc.setFont("Helvetica", "normal");
+            doc.setFontSize(8);
+            doc.setTextColor(120, 120, 120);
+            doc.text(`Dicetak pada: ${new Date().toLocaleDateString("ms-MY")} | Sistem e-JualBeli SFX`, 14, 60);
+
+            const cols = ["Bil", "Nama Guru", "Sesi Jual", "Jam Jual", "Sesi Beli", "Jam Beli", "Baki Jam Bersih"];
+            const rows = teachersStats
+              .filter(s => s.sellsCount > 0 || s.buysCount > 0)
+              .map((s, idx) => [
+                idx + 1,
+                s.name,
+                s.sellsCount,
+                s.sellsHours + " jam",
+                s.buysCount,
+                s.buysHours + " jam",
+                s.netHours + " jam (" + (s.netHours > 0 ? "Hutang" : "Sumbang") + ")"
+              ]);
+
+            doc.autoTable({
+              startY: 65,
+              head: [cols],
+              body: rows,
+              theme: "grid",
+              headStyles: { fillColor: [128, 0, 0], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8.5 }
+            });
+
+            doc.save("Analisis_Kekerapan_Jual_Beli_SFX.pdf");
+            await convertAndBackupPdfToServer(doc, "Analisis Kekerapan Jual Beli SFX");
+          } catch(e) {
+            alert(e.message);
+          }
+        };
+
+        const copyTextToClippingBoard = () => {
+          const text = document.getElementById("apps-script-inner-block").innerText;
+          navigator.clipboard.writeText(text);
+          setCopiedScript(true);
+          setTimeout(() => setCopiedScript(false), 2500);
+        };
+
+        return (
+          <div className="flex-grow flex flex-col justify-between">
+            {/* Top Bar Navigation */}
+            <header className="bg-maroon-850 text-white shadow-md border-b-[4px] border-amber-400">
+              <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="bg-white p-1 rounded-sm shadow-inner">
+                    <img src="https://i.postimg.cc/4N8V9FJ3/LOGOsfx2.png" alt="SFX" className="h-14 w-auto object-contain" />
+                  </div>
+                  <div>
+                    <h1 className="text-lg md:text-xl font-bold tracking-tight text-yellow-300">SISTEM E-JUAL BELI GURU GANTI</h1>
+                    <p className="text-xs uppercase font-semibold text-slate-100 tracking-wider">SM St. Francis Xavier Keningau | KPM</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] uppercase font-mono px-2.5 py-1 bg-red-950/80 rounded-sm border border-red-900 flex items-center gap-1.5 text-red-100">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Google Cloud Active
+                  </span>
+                  <button 
+                    onClick={() => setActiveTab("settings")}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-xs transition duration-150 cursor-pointer flex items-center gap-1.5 border ${
+                      activeTab === "settings" ? "bg-amber-400 text-maroon-950 border-amber-300" : "bg-maroon-900 text-slate-100 border-maroon-700"
+                    }`}
+                  >
+                    ⚙️ Tetapan Sync
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            {/* Sync Notifications Banner */}
+            {syncStatus !== "idle" && (
+              <div className={`p-2.5 text-center text-xs font-semibold flex items-center justify-center gap-2 transition ${
+                syncStatus === "loading" ? "bg-amber-100 text-amber-950" :
+                syncStatus === "success" ? "bg-emerald-100 text-emerald-950" : "bg-red-100 text-red-950"
+              }`}>
+                <span className="w-2 h-2 rounded-full bg-current animate-ping" />
+                <span>{syncMessage}</span>
+              </div>
+            )}
+
+            {/* Main Section */}
+            <main className="max-w-7xl mx-auto w-full px-4 py-6 flex-grow space-y-6">
+              
+              <div className="bg-white border border-slate-200 p-2.5 rounded-sm shadow-xs flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-1">
+                  <button onClick={() => setActiveTab("jual")} className={`px-4 py-2 text-xs font-bold uppercase rounded-xs transition ${activeTab === "jual" ? "bg-maroon-850 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+                    🔄 Rekod Jual Guru
+                  </button>
+                  <button onClick={() => setActiveTab("beli")} className={`px-4 py-2 text-xs font-bold uppercase rounded-xs transition ${activeTab === "beli" ? "bg-maroon-850 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+                    📥 Rekod Beli Guru
+                  </button>
+                  <button onClick={() => setActiveTab("analisis")} className={`px-4 py-2 text-xs font-bold uppercase rounded-xs transition ${activeTab === "analisis" ? "bg-maroon-850 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+                    📊 Analisis Jual-Beli
+                  </button>
+                  <button onClick={() => setActiveTab("rumusan")} className={`px-4 py-2 text-xs font-bold uppercase rounded-xs transition ${activeTab === "rumusan" ? "bg-maroon-850 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+                    📈 Analisis Kekerapan
+                  </button>
+                </div>
+
+                <button 
+                  onClick={syncAllWithGoogleSheet}
+                  className="px-4 py-2 bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold rounded-xs shadow-sm cursor-pointer"
+                >
+                  ⚡ Penyelarasan Segera (Tarik & Muat Data)
+                </button>
+              </div>
+
+              {/* TAB 1: REKOD JUAL */}
+              {activeTab === "jual" && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  {/* Form */}
+                  <div className="lg:col-span-4 bg-white p-5 rounded-sm border border-slate-200">
+                    <h3 className="font-bold text-maroon-850 text-sm uppercase mb-3">Daftar Jual Jam Kelas</h3>
+                    <form onSubmit={handleAddJual} className="space-y-3.5">
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-700 block mb-1">Minggu Ganti *</label>
+                        <input type="number" required className="w-full text-xs px-3 py-2 border rounded-xs focus:ring-1 focus:ring-maroon-500" value={formJual.minggu} onChange={(e)=>setFormJual({...formJual, minggu:e.target.value})} />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-700 block mb-1">Guru Penjual *</label>
+                        <select required className="w-full text-xs px-3 py-2 border rounded-xs bg-white" value={formJual.namaGuruJual} onChange={(e)=>setFormJual({...formJual, namaGuruJual:e.target.value})}>
+                          <option value="">-- Pilih Guru --</option>
+                          {LIST_TEACHERS.map(t=> <option key={t} value={t}>{t}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-700 block mb-1">Guru Pembeli (Terbuka/Tetap)</label>
+                        <select className="w-full text-xs px-3 py-2 border rounded-xs bg-white text-blue-900 font-semibold" value={formJual.namaGuruBeli} onChange={(e)=>setFormJual({...formJual, namaGuruBeli:e.target.value})}>
+                          <option value="">TERBUKA / BELUM ADA PEMBELI</option>
+                          {LIST_TEACHERS.map(t=> <option key={t} value={t}>{t}</option>)}
+                        </select>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-700 block mb-1">Tarikh *</label>
+                          <input type="date" required className="w-full text-xs px-2.5 py-1.5 border rounded-xs" value={formJual.tarikhJual} onChange={(e)=>setFormJual({...formJual, tarikhJual:e.target.value})} />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-700 block mb-1">Hari</label>
+                          <input type="text" readOnly className="w-full text-xs px-2.5 py-1.5 border bg-slate-100 text-slate-800 font-bold" value={getDayNameFromDate(formJual.tarikhJual)} />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-700 block mb-1">Masa Kelas *</label>
+                          <input type="text" required placeholder="Masa 2" className="w-full text-xs px-2.5 py-1.5 border rounded-xs" value={formJual.masaJual} onChange={(e)=>setFormJual({...formJual, masaJual:e.target.value})} stroke />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-700 block mb-1">Tempoh *</label>
+                          <select required className="w-full text-xs px-2.5 py-1.5 border rounded-xs bg-white" value={formJual.tempohMasa} onChange={(e)=>setFormJual({...formJual, tempohMasa:e.target.value})}>
+                            {LIST_TEMPOH.map(t => <option key={t} value={t}>{t}</option>)}
+                          </select>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-700 block mb-1">Subjek *</label>
+                          <select required className="w-full text-xs px-2.5 py-1.5 border rounded-xs bg-white" value={formJual.subjekJual} onChange={(e)=>setFormJual({...formJual, subjekJual:e.target.value})}>
+                            <option value="">-- Subjek --</option>
+                            {LIST_SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-700 block mb-1">Kelas *</label>
+                          <select required className="w-full text-xs px-2.5 py-1.5 border rounded-xs bg-white" value={formJual.kelasJual} onChange={(e)=>setFormJual({...formJual, kelasJual:e.target.value})}>
+                            <option value="">-- Kelas --</option>
+                            {LIST_CLASSES.map(c => <option key={c} value={c}>{c}</option>)}
+                          </select>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-700 block mb-1">Sebab *</label>
+                        <select required className="w-full text-xs px-3 py-2 border rounded-xs bg-white" value={formJual.sebabJual} onChange={(e)=>setFormJual({...formJual, sebabJual:e.target.value})}>
+                          <option value="">-- Pilih Sebab --</option>
+                          {LIST_SEBABS.map(s => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                      </div>
+                      <button type="submit" className="w-full py-2 bg-maroon-850 hover:bg-maroon-900 text-white rounded-xs font-bold text-xs uppercase shadow-sm">
+                        💾 Simpan Rekod Jual
+                      </button>
+                    </form>
+                  </div>
+
+                  {/* Table List View */}
+                  <div className="lg:col-span-8 bg-white p-5 rounded-sm border border-slate-200 shadow-xs space-y-4">
+                    <div className="flex items-center justify-between border-b pb-3.5">
+                      <div>
+                        <h3 className="font-bold text-maroon-850 text-sm uppercase">Waktu/Waktu Mengajar Yang Dijual</h3>
+                        <p className="text-slate-500 text-[11px]">Senarai siri waktu mengajar yang diagihkan kepada guru ganti.</p>
+                      </div>
+                      <button onClick={()=>executePdfReporting(filteredJual, "LAPORAN REKOD JUAL GURU GANTI SFX")} className="px-3 py-1.5 bg-slate-100 border text-slate-700 hover:bg-slate-200 text-xs font-semibold rounded-xs transition">
+                        🖨️ Cetak PDF / Backup Drive
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xs border">
+                      <input type="text" placeholder="Semak nama guru..." className="text-xs px-2.5 py-1.5 border rounded-sm bg-white" value={searchGuruJual} onChange={(e)=>setSearchGuruJual(e.target.value)} />
+                      <input type="number" placeholder="Tapis Minggu..." className="text-xs px-2.5 py-1.5 border rounded-sm bg-white" value={filterMingguJual} onChange={(e)=>setFilterMingguJual(e.target.value)} />
+                    </div>
+
+                    <div className="overflow-x-auto border rounded-xs">
+                      <table className="w-full text-left">
+                        <thead>
+                          <tr className="bg-slate-100 text-[10px] font-bold uppercase border-b p-3">
+                            <th className="p-3">Minggu</th>
+                            <th className="p-3">Guru Jual & Pembeli</th>
+                            <th className="p-3">Hari & Tarikh</th>
+                            <th className="p-3">Matapelajaran & Kelas</th>
+                            <th className="p-3">Masa/Tempoh</th>
+                            <th className="p-3">Sebab</th>
+                            <th className="p-3 text-center">Beli Semula?</th>
+                            <th className="p-3 text-center">Tindakan</th>
+                          </tr>
+                        </thead>
+                        <tbody className="text-xs divide-y">
+                          {filteredJual.length === 0 ? (
+                            <tr><td colSpan="8" className="p-8 text-center text-slate-400 italic">Tiada rekod jual dijumpai.</td></tr>
+                          ) : (
+                            filteredJual.map(r => (
+                              <tr key={r.id}>
+                                <td className="p-3 font-mono font-bold text-center">M{r.minggu}</td>
+                                <td className="p-3 leading-tight">
+                                  <div className="font-bold text-slate-900">{r.namaGuruJual}</div>
+                                  <div className="text-[9px] text-slate-500 mt-1.5">Pembeli: <span className={r.namaGuruBeli === "Belum Ada" ? "text-amber-600 font-bold":"text-blue-900 font-bold"}>{r.namaGuruBeli}</span></div>
+                                </td>
+                                <td className="p-3">{r.tarikhJual} ({r.hariJual})</td>
+                                <td className="p-3"><strong>{r.subjekJual}</strong> ({r.kelasJual})</td>
+                                <td className="p-3">{r.masaJual} - <span className="text-[10px] font-mono">{r.tempohMasa}</span></td>
+                                <td className="p-3 italic text-slate-600">{r.sebabJual}</td>
+                                <td className="p-3 text-center">
+                                  <button onClick={()=>toggleJualStatus(r.id, r.sudahBeliSemula)} className={`px-2 py-0.5 text-[9px] font-bold border rounded-sm ${r.sudahBeliSemula ? "bg-emerald-50 border-emerald-200 text-emerald-800":"bg-red-50 border-red-200 text-red-800"}`}>
+                                    {r.sudahBeliSemula ? "YA":"TIDAK"}
+                                  </button>
+                                </td>
+                                <td className="p-3 text-center">
+                                  <button onClick={()=>deleteJual(r.id)} className="text-red-600 text-xs font-bold bg-red-50 p-1 rounded-sm">🗑️</button>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 2: REKOD BELI */}
+              {activeTab === "beli" && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  {/* Form */}
+                  <div className="lg:col-span-4 bg-white p-5 rounded-sm border border-slate-200">
+                    <h3 className="font-bold text-maroon-850 text-sm uppercase mb-3">Daftar Beli / Ganti Kelas</h3>
+                    <form onSubmit={handleAddBeli} className="space-y-3.5">
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-700 block mb-1">Hubungkan Sesi Terbuka</label>
+                        <select className="w-full text-xs px-3 py-2 border bg-amber-50/50 rounded-xs" value={formBeli.idJualAsal} onChange={(e)=>setFormBeli({...formBeli, idJualAsal:e.target.value})}>
+                          <option value="manual">INPUT MANUAL / TIADA PAUTAN</option>
+                          {openJualRecords.map(j=>(
+                            <option key={j.id} value={j.id}>[{j.tarikhJual}] M{j.minggu} - {j.namaGuruJual} ({j.kelasJual})</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-700 block mb-1">Guru Yang Mengisi (Pengganti) *</label>
+                        <select required className="w-full text-xs px-3 py-2 border rounded-xs bg-white text-blue-950 font-bold" value={formBeli.namaGuruBeli} onChange={(e)=>setFormBeli({...formBeli, namaGuruBeli:e.target.value})}>
+                          <option value="">-- Pilih Guru --</option>
+                          {LIST_TEACHERS.map(t=> <option key={t} value={t}>{t}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-700 block mb-1">Guru Asal Penjual *</label>
+                        <select required={formBeli.idJualAsal === "manual"} className="w-full text-xs px-3 py-2 border rounded-xs bg-slate-50" value={formBeli.namaGuruJual} disabled={formBeli.idJualAsal !== "manual" && formBeli.idJualAsal !== ""} onChange={(e)=>setFormBeli({...formBeli, namaGuruJual:e.target.value})}>
+                          <option value="">-- Sila Pilih Guru --</option>
+                          {LIST_TEACHERS.map(t=> <option key={t} value={t}>{t}</option>)}
+                        </select>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-700 block mb-1">Tarikh Belian *</label>
+                          <input type="date" required className="w-full text-xs px-2.5 py-1.5 border rounded-xs" value={formBeli.tarikhBeli} onChange={(e)=>setFormBeli({...formBeli, tarikhBeli:e.target.value})} />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-700 block mb-1">Hari Belian</label>
+                          <input type="text" readOnly className="w-full text-xs px-2.5 py-1.5 border bg-slate-100 text-slate-805 text-slate-800 font-bold" value={getDayNameFromDate(formBeli.tarikhBeli)} />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-700 block mb-1">Masa Kelas *</label>
+                          <input type="text" required placeholder="Masa 3" className="w-full text-xs px-2.5 py-1.5 border rounded-xs" value={formBeli.masaBeli} onChange={(e)=>setFormBeli({...formBeli, masaBeli:e.target.value})} />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-700 block mb-1">Tempoh Masa *</label>
+                          <select required className="w-full text-xs px-2.5 py-1.5 border rounded-xs bg-slate-50" value={formBeli.tempohMasa} disabled={formBeli.idJualAsal !== "manual" && formBeli.idJualAsal !== ""} onChange={(e)=>setFormBeli({...formBeli, tempohMasa:e.target.value})}>
+                            {LIST_TEMPOH.map(t=> <option key={t} value={t}>{t}</option>)}
+                          </select>
+                        </div>
+                      </div>
+                      <button type="submit" className="w-full py-2 bg-maroon-850 text-white rounded-xs font-bold text-xs uppercase shadow-sm">
+                        💾 Simpan Rekod Beli
+                      </button>
+                    </form>
+                  </div>
+
+                  {/* List */}
+                  <div className="lg:col-span-8 bg-white p-5 rounded-sm border border-slate-200">
+                    <div className="flex items-center justify-between border-b pb-3.5">
+                      <div>
+                        <h3 className="font-bold text-maroon-850 text-sm uppercase">Rekod Pembelian Semula / Penggantian Jam</h3>
+                        <p className="text-slate-500 text-[11px]">Senarai keseluruhan waktu mengajar yang telah berjaya digantikan.</p>
+                      </div>
+                      <button onClick={()=>executePdfReporting(filteredBeli, "LAPORAN REKOD BELI GURU GANTI SFX")} className="px-3 py-1.5 bg-slate-100 border text-slate-700 hover:bg-slate-200 text-xs font-semibold rounded-xs transition">
+                        🖨️ Cetak PDF / Backup Drive
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-2.5 rounded-xs border my-3">
+                      <input type="text" placeholder="Semak nama guru pembeli..." className="text-xs px-2.5 py-1.5 border rounded-sm" value={searchGuruBeli} onChange={(e)=>setSearchGuruBeli(e.target.value)} />
+                      <input type="number" placeholder="Semua Minggu..." className="text-xs px-2.5 py-1.5 border rounded-sm" value={filterMingguBeli} onChange={(e)=>setFilterMingguBeli(e.target.value)} />
+                    </div>
+
+                    <div className="overflow-x-auto border rounded-xs">
+                      <table className="w-full text-left">
+                        <thead>
+                          <tr className="bg-slate-100 text-[10px] font-bold uppercase border-b p-3">
+                            <th className="p-3">Guru Pembeli (Ganti)</th>
+                            <th className="p-3">Guru Asal (Jual)</th>
+                            <th className="p-3">Tarikh / Hari</th>
+                            <th className="p-3">Subjek & Kelas</th>
+                            <th className="p-3">Masa/Tempoh</th>
+                            <th className="p-3">Hubung</th>
+                            <th className="p-3 text-center">Hapus</th>
+                          </tr>
+                        </thead>
+                        <tbody className="text-xs divide-y">
+                          {filteredBeli.length === 0 ? (
+                            <tr><td colSpan="7" className="p-8 text-center text-slate-400 italic">Tiada rekod beli ganti dijumpai.</td></tr>
+                          ) : (
+                            filteredBeli.map(r => (
+                              <tr key={r.id}>
+                                <td className="p-3"><strong>{r.namaGuruBeli}</strong></td>
+                                <td className="p-3 font-semibold text-slate-750">{r.namaGuruJual}</td>
+                                <td className="p-3">{r.tarikhBeli} ({r.hariBeli})</td>
+                                <td className="p-3"><strong>{r.subjekBeli}</strong> ({r.kelasBeli})</td>
+                                <td className="p-3">{r.masaBeli} [<strong>{r.tempohMasa}</strong>]</td>
+                                <td className="p-3">
+                                  {r.idJualAsal ? <span className="bg-emerald-100 text-emerald-800 border font-bold text-[9px] p-1 rounded-sm">🔗 Linked</span> : <span className="font-mono text-slate-400">Manual</span>}
+                                </td>
+                                <td className="p-3 text-center">
+                                  <button onClick={()=>deleteBeli(r.id, r.idJualAsal)} className="text-red-600 bg-red-50 hover:bg-red-100 p-1 rounded-sm">🗑️</button>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 3: ANALISIS */}
+              {activeTab === "analisis" && (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                    <div className="bg-white border p-4 rounded-sm shadow-xs flex items-center gap-3">
+                      <div className="text-xl">📤</div>
+                      <div>
+                        <div className="text-[10px] uppercase font-bold text-slate-500">Jumlah Jam Dijual</div>
+                        <div className="text-lg font-bold text-red-700">{(totalSellsSummary / 60).toFixed(1)} jam</div>
+                      </div>
+                    </div>
+                    <div className="bg-white border p-4 rounded-sm shadow-xs flex items-center gap-3">
+                      <div className="text-xl">📥</div>
+                      <div>
+                        <div className="text-[10px] uppercase font-bold text-slate-500">Jumlah Jam Diganti</div>
+                        <div className="text-lg font-bold text-emerald-700">{(totalBuysSummary / 60).toFixed(1)} jam</div>
+                      </div>
+                    </div>
+                    <div className="bg-white border p-4 rounded-sm shadow-xs flex items-center gap-3">
+                      <div className="text-xl">⏰</div>
+                      <div>
+                        <div className="text-[10px] uppercase font-bold text-slate-500">Baki Hutang Waktu</div>
+                        <div className="text-lg font-bold text-amber-700">{((totalSellsSummary - totalBuysSummary ) / 60).toFixed(1)} jam</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white border p-5 rounded-sm shadow-xs space-y-4">
+                    <div className="flex flex-col sm:flex-row justify-between items-start border-b pb-3 gap-3">
+                      <div>
+                        <h3 className="font-bold text-maroon-850 text-sm uppercase">Laporan Prestasi & Tanggungjawab Guru Individu</h3>
+                        <p className="text-slate-500 text-[11px]">Paparan statistik transaksi dan keseimbangan sumbangan mengikut data semasa.</p>
+                      </div>
+                      <input type="text" placeholder="Semak nama guru..." className="text-xs px-2.5 py-1.5 border rounded-sm max-w-sm w-full bg-slate-50" value={analisisFilterNama} onChange={(e)=>setAnalisisFilterNama(e.target.value)} />
+                    </div>
+
+                    <div className="overflow-x-auto border rounded-xs">
+                      <table className="w-full text-left">
+                        <thead>
+                          <tr className="bg-slate-100 text-[10px] font-bold border-b p-3">
+                            <th className="p-3">Nama Guru</th>
+                            <th className="p-3 text-center">Kekerapan Mengagih (Sesi)</th>
+                            <th className="p-3 text-center">Jumlah Pelepasan (Jam)</th>
+                            <th className="p-3 text-center">Kekerapan Mengganti (Sesi)</th>
+                            <th className="p-3 text-center">Jumlah Mengganti (Jam)</th>
+                            <th className="p-3 text-center">Baki Bersih Jam</th>
+                            <th className="p-3">Kategori</th>
+                          </tr>
+                        </thead>
+                        <tbody className="text-xs divide-y">
+                          {filteredStats.map((s, i)=>{
+                            const hasDebt = s.netHours > 0;
+                            const isDonor = s.netHours < 0;
+                            return (
+                              <tr key={i} className="hover:bg-slate-50">
+                                <td className="p-3 font-semibold text-slate-800">{s.name}</td>
+                                <td className="p-3 text-center">{s.sellsCount} kali</td>
+                                <td className="p-3 text-center font-mono">{s.sellsHours} jam</td>
+                                <td className="p-3 text-center">{s.buysCount} kali</td>
+                                <td className="p-3 text-center font-mono">{s.buysHours} jam</td>
+                                <td className={`p-3 text-center font-mono font-bold ${hasDebt ? "text-red-600": isDonor ? "text-emerald-700":"text-slate-500"}`}>{hasDebt ? `+${s.netHours}`:s.netHours} jam</td>
+                                <td className="p-3">
+                                  {hasDebt ? <span className="bg-amber-50 text-amber-800 border text-[9px] font-bold px-1.5 py-0.5 rounded-sm">Hutang (Wajib Ganti)</span> :
+                                   isDonor ? <span className="bg-emerald-50 text-emerald-800 border text-[9px] font-bold px-1.5 py-0.5 rounded-sm">Penyumbang Aktif</span>:
+                                   <span className="text-[9px] text-slate-400 font-bold">Seimbang (0)</span>}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 4: RUMUSAN PRESTASI */}
+              {activeTab === "rumusan" && (
+                <div className="bg-white border p-5 rounded-sm shadow-xs space-y-5">
+                  <div className="flex items-center justify-between border-b pb-3.5">
+                    <div>
+                      <h3 className="font-bold text-maroon-850 text-sm uppercase">Kekerapan & Sumbangan</h3>
+                      <p className="text-slate-500 text-[11px]">Senarai ranking keutamaan guru-guru SM St. Francis Xavier.</p>
+                    </div>
+                    <button onClick={printKekerapanDoc} className="px-3 py-1.5 bg-maroon-850 text-white text-xs font-semibold rounded-xs">
+                      🖨️ Cetak PDF Kekerapan
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="border p-4 rounded bg-red-50/15">
+                      <h4 className="font-bold text-red-800 text-xs uppercase mb-2">🔴 Top 5 Guru Kerap Mengagih (Menjual)</h4>
+                      <ol className="text-xs space-y-1 divide-y divide-red-100">
+                        {teachersStats.filter(s=>s.sellsCount > 0).sort((a,b)=>b.sellsCount - a.sellsCount).slice(0,5).map((s,i)=>(
+                          <li key={i} className="flex justify-between p-2 font-semibold">
+                            <span>{i+1}. {s.name}</span>
+                            <span className="text-red-700 font-mono font-bold">{s.sellsCount} kali ({s.sellsHours} jam)</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+
+                    <div className="border p-4 rounded bg-emerald-50/15">
+                      <h4 className="font-bold text-emerald-800 text-xs uppercase mb-2">🟢 Top 5 Guru Kerap Membantu (Mengganti)</h4>
+                      <ol className="text-xs space-y-1 divide-y divide-emerald-100">
+                        {teachersStats.filter(s=>s.buysCount > 0).sort((a,b)=>b.buysCount - a.buysCount).slice(0,5).map((s,i)=>(
+                          <li key={i} className="flex justify-between p-2 font-semibold">
+                            <span>{i+1}. {s.name}</span>
+                            <span className="text-emerald-700 font-mono font-bold">{s.buysCount} kali ({s.buysHours} jam)</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 5: TETAPAN SETTINGS */}
+              {activeTab === "settings" && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  <div className="lg:col-span-5 bg-white p-5 rounded border shadow-xs space-y-4">
+                    <h3 className="font-bold text-maroon-850 text-sm uppercase border-b pb-3 block">⚙️ Tetapan Integrasi Google Apps Script</h3>
+                    <div className="space-y-3.5">
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-700 block mb-1">Web App URL *</label>
+                        <input type="text" className="w-full text-xs px-3 py-2 border rounded font-mono font-semibold text-slate-800 bg-amber-50/10" value={syncConfig.scriptUrl} onChange={(e)=>setSyncConfig({...syncConfig, scriptUrl:e.target.value})} />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-700 block mb-1">Sheet ID *</label>
+                        <input type="text" className="w-full text-xs px-3 py-2 border rounded font-mono text-slate-700" value={syncConfig.sheetId} onChange={(e)=>setSyncConfig({...syncConfig, sheetId:e.target.value})} />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-700 block mb-1">Backup Drive Folder ID *</label>
+                        <input type="text" className="w-full text-xs px-3 py-2 border rounded font-mono text-slate-700" value={syncConfig.driveFolderId} onChange={(e)=>setSyncConfig({...syncConfig, driveFolderId:e.target.value})} />
+                      </div>
+                      <button onClick={()=>handleSaveConfig(syncConfig)} className="w-full py-2 bg-maroon-850 hover:bg-maroon-900 border text-white rounded font-bold text-xs uppercase tracking-wide">
+                        Simpan Tetapan Sambungan
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-7 bg-white p-5 rounded border shadow-xs space-y-4">
+                    <div className="flex items-center justify-between border-b pb-2.5">
+                      <div>
+                        <h3 className="font-bold text-slate-850 text-sm uppercase">Panduan Pautan Platform Google</h3>
+                        <p className="text-slate-500 text-[11px]">Sila buka pautan Google Sheets milik anda dan pasangkan Apps Script di bawah.</p>
+                      </div>
+                      <button onClick={copyTextToClippingBoard} className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-xs font-semibold rounded text-slate-800 border">
+                        {copiedScript ? "✓ Berjaya disalin" : "📋 Salin Kod Script"}
+                      </button>
+                    </div>
+
+                    <div className="text-xs text-slate-650 space-y-1.5 leading-relaxed">
+                      <p>Sistem ini membolehkan <strong>peranti berbeza (telefon pintar guru lain, laptop) berkongsi pangkalan data yang dilaraskan terus secara selari (real-time).</strong></p>
+                      
+                      <ol className="list-decimal pl-4.5 space-y-1 font-semibold text-slate-700">
+                        <li>Buka Google Sheet anda (ID: {syncConfig.sheetId})</li>
+                        <li>Pilih <strong>Extensions -> Apps Script</strong></li>
+                        <li>Padamkan semua kod laluan, tampal kod Apps Script di bawah, klik simpan (ikon disket).</li>
+                        <li>Klik butang <strong>Deploy -> New Deployment</strong> selanjar sebagai <strong>Web App</strong>.</li>
+                        <li>Setkan akses <strong>Who has access: "Anyone"</strong>. Ini SANGAT PENTING.</li>
+                        <li>Salin URL terjana dan kemaskini ruangan Web App URL di sebelah kiri talian ini.</li>
+                      </ol>
+                    </div>
+
+                    <div className="border p-3 rounded-sm bg-slate-900 text-slate-100 p-4 text-[10px] font-mono overflow-y-auto max-h-[220px]">
+                      <pre id="apps-script-inner-block" className="whitespace-pre">
+{`// =========================================================================
+// GOOGLE APPS SCRIPT: SISTEM E-JUAL BELI GURU GANTI SM ST. FRANCIS XAVIER
+// =========================================================================
+var SPREADSHEET_ID = "1QJk8h2dJ8eirpWkaAWT7IXg88C6xUoEDER_vf08Fn3o";
+var FOLDER_JUAL_BELI = "1w17C6WQeSKVVZHVbeBz-IR8Mr8qt0an4"; // Folder Rekod Jual Beli Guru
+var FOLDER_ANALISIS = "1NhjoouwPWUODo9WAbi4DFE8fOQ3nylKn";
+
+function getTargetSpreadsheet() {
+  if (SPREADSHEET_ID && SPREADSHEET_ID.trim() !== "") {
+    try {
+      return SpreadsheetApp.openById(SPREADSHEET_ID);
+    } catch (e) {}
+  }
+  try {
+    return SpreadsheetApp.getActiveSpreadsheet();
+  } catch (err) {
+    throw new Error("Gagal menyambung ke Google Sheet: Sila semak ID Sheet dalam Apps Script.");
+  }
+}
+
+function doGet(e) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000); 
+    var ss = getTargetSpreadsheet();
+    initSheets(ss);
+    
+    var dataJual = getSheetData(ss.getSheetByName("Rekod_Jual"));
+    var dataBeli = getSheetData(ss.getSheetByName("Rekod_Beli"));
+    
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      jual: dataJual,
+      beli: dataBeli
+    }))
+    .setMimeType(ContentService.MimeType.JSON)
+    .setHeader("Access-Control-Allow-Origin", "*");
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "error",
+      message: err.toString()
+    }))
+    .setMimeType(ContentService.MimeType.JSON)
+    .setHeader("Access-Control-Allow-Origin", "*");
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    var ss = getTargetSpreadsheet();
+    initSheets(ss);
+    
+    var postData = JSON.parse(e.postData.contents);
+    var action = postData.action;
+    
+    if (action === "sync_all") {
+      syncAllData(ss, postData.jual, postData.beli);
+      return returnStatus({ status: "success", message: "Semua data berjaya diselaraskan ke Google Sheet." });
+    }
+    
+    if (action === "save_jual") {
+      saveOrUpdateRow(ss.getSheetByName("Rekod_Jual"), postData.data, [
+        "id", "minggu", "namaGuruJual", "namaGuruBeli", "tarikhJual", "hariJual", 
+        "masaJual", "tempohMasa", "subjekJual", "kelasJual", "sebabJual", "sudahBeliSemula", "tarikhRekod"
+      ]);
+      return returnStatus({ status: "success", message: "Rekod Jual berjaya disimpan." });
+    }
+    
+    if (action === "save_beli") {
+      saveOrUpdateRow(ss.getSheetByName("Rekod_Beli"), postData.data, [
+        "id", "namaGuruBeli", "namaGuruJual", "tarikhBeli", "hariBeli", "masaBeli",
+        "tempohMasa", "subjekBeli", "kelasBeli", "sebabJual", "idJualAsal", "tarikhRekod"
+      ]);
+      if (postData.data.idJualAsal) {
+        updateJualStatus(ss.getSheetByName("Rekod_Jual"), postData.data.idJualAsal, true);
+      }
+      return returnStatus({ status: "success", message: "Rekod Beli berjaya disimpan." });
+    }
+    
+    if (action === "update_jual_status") {
+      updateJualStatus(ss.getSheetByName("Rekod_Jual"), postData.id, postData.sudahBeliSemula);
+      return returnStatus({ status: "success", message: "Status belian semula berjaya dikemaskini." });
+    }
+    
+    if (action === "delete_jual") {
+      deleteRowById(ss.getSheetByName("Rekod_Jual"), postData.id);
+      return returnStatus({ status: "success", message: "Rekod Jual berjaya dipadam." });
+    }
+    
+    if (action === "delete_beli") {
+      deleteRowById(ss.getSheetByName("Rekod_Beli"), postData.id);
+      return returnStatus({ status: "success", message: "Rekod Beli berjaya dipadam." });
+    }
+    
+    if (action === "upload_pdf") {
+      var folderId = postData.folderId;
+      var pdfBase64 = postData.pdfBase64;
+      var fileName = postData.fileName;
+      var resolvedFolderId = folderId || FOLDER_JUAL_BELI;
+      
+      var folder;
+      try {
+        folder = DriveApp.getFolderById(resolvedFolderId);
+      } catch(fErr) {
+        try {
+          folder = DriveApp.getFolderById(FOLDER_JUAL_BELI);
+        } catch(fErr2) {
+          folder = DriveApp.getRootFolder();
+        }
+      }
+      
+      var decodedPdf = Utilities.base64Decode(pdfBase64);
+      var blob = Utilities.newBlob(decodedPdf, "application/pdf", fileName);
+      var file = folder.createFile(blob);
+      
+      return returnStatus({ 
+        status: "success", 
+        message: "PDF Berjaya dihantar ke Google Drive!", 
+        url: file.getUrl()
+      });
+    }
+    return returnStatus({ status: "error", message: "Tindakan tidak dikenali." });
+  } catch (err) {
+    return returnStatus({ status: "error", message: err.toString() });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function returnStatus(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON)
+    .setHeader("Access-Control-Allow-Origin", "*");
+}
+
+function initSheets(ss) {
+  var sj = ss.getSheetByName("Rekod_Jual");
+  if (!sj) {
+    sj = ss.insertSheet("Rekod_Jual");
+    sj.appendRow([
+      "ID", "Minggu", "Nama Guru Jual", "Nama Guru Beli", "Tarikh Jual", "Hari Jual", 
+      "Masa Jual", "Tempoh Masa", "Subjek Jual", "Kelas Jual", "Sebab Jual", "Sudah Beli Semula (Ya/Tidak)", "Tarikh Rekod"
+    ]);
+    sj.getRange(1, 1, 1, 13).setFontWeight("bold").setBackground("#800000").setFontColor("white");
+  }
+  var sb = ss.getSheetByName("Rekod_Beli");
+  if (!sb) {
+    sb = ss.insertSheet("Rekod_Beli");
+    sb.appendRow([
+      "ID", "Nama Guru Beli", "Nama Guru Jual", "Tarikh Beli", "Hari Beli", "Masa Beli",
+      "Tempoh Masa", "Subjek Beli", "Kelas Beli", "Sebab Jual", "ID Jual Asal", "Tarikh Rekod"
+    ]);
+    sb.getRange(1, 1, 1, 12).setFontWeight("bold").setBackground("#800000").setFontColor("white");
+  }
+}
+
+function getSheetData(sheet) {
+  if (!sheet) return [];
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return [];
+  var range = sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn());
+  var values = range.getValues();
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var data = [];
+  for (var r = 0; r < values.length; r++) {
+    var row = values[r];
+    var obj = {};
+    for (var c = 0; c < headers.length; c++) {
+      var key = mapHeaderToKey(headers[c]);
+      var val = row[c];
+      if (val instanceof Date) {
+        val = Utilities.formatDate(val, Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss");
+      }
+      obj[key] = val;
+    }
+    data.push(obj);
+  }
+  return data;
+}
+
+function mapHeaderToKey(header) {
+  switch (header.replace(/\\s+/g, "").toLowerCase()) {
+    case "id": return "id";
+    case "minggu": return "minggu";
+    case "namagurujual": return "namaGuruJual";
+    case "namagurubeli": return "namaGuruBeli";
+    case "tarikhjual": return "tarikhJual";
+    case "harijual": return "hariJual";
+    case "masajual": return "masaJual";
+    case "tempohmasa": return "tempohMasa";
+    case "subjekjual": return "subjekJual";
+    case "kelasjual": return "kelasJual";
+    case "sebabjual": return "sebabJual";
+    case "sudahbelisemula(ya/tidak)": return "sudahBeliSemula";
+    case "tarikhrekod": return "tarikhRekod";
+    case "tarikhbeli": return "tarikhBeli";
+    case "haribeli": return "hariBeli";
+    case "masabeli": return "masaBeli";
+    case "subjekbeli": return "subjekBeli";
+    case "kelasbeli": return "kelasBeli";
+    case "idjualasal": return "idJualAsal";
+    default: return header;
+  }
+}
+
+function saveOrUpdateRow(sheet, data, keys) {
+  var lastRow = sheet.getLastRow();
+  var idCol = 1;
+  var foundRowIdx = -1;
+  if (lastRow > 1) {
+    var ids = sheet.getRange(2, idCol, lastRow - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) {
+      if (ids[i][0].toString() === data.id.toString()) {
+        foundRowIdx = i + 2;
+        break;
+      }
+    }
+  }
+  var rowValues = keys.map(function(k) {
+    var val = data[k];
+    if (k === "sudahBeliSemula") {
+      return val ? "Ya" : "Tidak";
+    }
+    return val !== undefined ? val : "";
+  });
+  if (foundRowIdx !== -1) {
+    sheet.getRange(foundRowIdx, 1, 1, rowValues.length).setValues([rowValues]);
+  } else {
+    sheet.appendRow(rowValues);
+  }
+}
+
+function updateJualStatus(sheet, id, status) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return;
+  var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) {
+    if (ids[i][0].toString() === id.toString()) {
+      var row = i + 2;
+      sheet.getRange(row, 12).setValue(status ? "Ya" : "Tidak");
+      break;
+    }
+  }
+}
+
+function deleteRowById(sheet, id) {
+  if (!sheet) return;
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return;
+  var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) {
+    if (ids[i][0].toString() === id.toString()) {
+      sheet.deleteRow(i + 2);
+      break;
+    }
+  }
+}`}
+                      </pre>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </main>
+
+            <footer className="bg-slate-900 text-slate-400 py-6 border-t border-slate-800 text-center text-xs mt-12 space-y-2">
+              <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <span className="font-semibold text-slate-300">Sistem e-JualBeli Guru Ganti (SFX Keningau) &copy; 2026. Hak Cipta Terpelihara.</span>
+                <span className="text-[11px] text-slate-500 font-mono tracking-wider bg-slate-950 p-1 rounded-sm">Vite-React v18 • Google Sheets Sync (Anyone)</span>
+              </div>
+            </footer>
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
